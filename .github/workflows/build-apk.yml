@@ -12,8 +12,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack Android project if zipped
+      - name: Unpack Android project
         run: |
+          if [ -f "FaceCraftStudio_Android.txt" ]; then
+            base64 -d FaceCraftStudio_Android.txt > FaceCraftStudio_Android.zip
+          fi
           if [ -f "FaceCraftStudio_Android.zip" ]; then
             unzip -o FaceCraftStudio_Android.zip
           fi
