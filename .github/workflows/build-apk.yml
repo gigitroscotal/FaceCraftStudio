@@ -1,0 +1,58 @@
+name: Build FaceCraft Studio APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack Android project if zipped
+        run: |
+          if [ -f "FaceCraftStudio_Android.zip" ]; then
+            unzip -o FaceCraftStudio_Android.zip
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Download MediaPipe AI Models
+        run: |
+          WORKDIR="."
+          if [ -d "FaceCraftStudio/app" ]; then
+            WORKDIR="FaceCraftStudio"
+          fi
+          mkdir -p "$WORKDIR/app/src/main/assets"
+          curl -fL "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task" \
+            -o "$WORKDIR/app/src/main/assets/face_landmarker.task"
+          curl -fL "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task" \
+            -o "$WORKDIR/app/src/main/assets/pose_landmarker_lite.task"
+
+      - name: Build Debug APK
+        run: |
+          WORKDIR="."
+          if [ -d "FaceCraftStudio/app" ]; then
+            WORKDIR="FaceCraftStudio"
+          fi
+          cd "$WORKDIR"
+          gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FaceCraftStudio-debug-apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+          if-no-files-found: error
